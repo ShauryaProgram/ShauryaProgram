@@ -1,7 +1,7 @@
 // Builds the animated profile header (assets/hero-*.svg) and README.md: node gen.mjs
 // Needs fonttools (pip install fonttools brotli) and harfbuzz (brew install harfbuzz) to subset and measure the font.
 // Story, on a loop: someone types the profile URL, the start lights count down while
-// the page loads, then it introduces him one line at a time.
+// the S logo draws itself while the page loads, then it introduces him.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,7 +11,6 @@ const W = 846, H = 440;
 const themes = {
   dark: { bg: "#0b0b0b", field: "#161616", border: "#1f1f1f", ink: "#ededed", muted: "#8a8a8a", line: "#3a3a3a", off: "#2a2a2a" },
 };
-const red = "#e10600";
 const url = "https://github.com/ShauryaProgram";
 const name = "Shaurya Bhushan";
 // One line at a time under the name, all about him.
@@ -39,7 +38,6 @@ const T = {
   typeStart: 0.7,
   perChar: 0.055,
   enter,
-  light: (k) => enter + 0.2 + k * 0.25,
   lightsOut,
   page: lightsOut + 0.1,
   line: (i) => lightsOut + 1.0 + i * 3.0,
@@ -87,22 +85,22 @@ function hero(c) {
   css += `@keyframes caretOn{0%{opacity:1}${pc(T.enter)},100%{opacity:0}}.caretOn{animation:caretOn ${C}s infinite steps(1,end)}` + `@keyframes blink{50%{opacity:0}}.blink{animation:blink 1s infinite steps(1,end)}`;
   body += `<g class="caret"><g class="caretOn"><rect class="blink" x="${x0 + 2}" y="19" width="1.5" height="16" fill="${c.ink}"/></g></g>`;
 
-  // Loading: the five start lights come on one by one, then go out and the page appears.
-  let lights = "";
-  for (let k = 0; k < 5; k++) {
-    const cx = W / 2 - 48 + k * 24;
-    css += snap(`l${k}`, T.light(k), T.lightsOut);
-    lights += `<circle cx="${cx}" cy="246" r="7" fill="${c.off}"/><circle class="l l${k}" cx="${cx}" cy="246" r="7" fill="${red}"/>`;
+  // Loading: the S logo draws itself in two strokes, like the website's loading screen, then fades as the page appears.
+  const S = "M766 435H580C560 435 545 440 530 452L470 507C420 553 450 636 525 636H670";
+  for (const [k, delay] of [[0, 0], [1, 0.15]]) {
+    const a = T.enter + 0.2 + delay;
+    css += `@keyframes d${k}{0%,${pc(a)}{stroke-dashoffset:1}${pc(a + 0.7)},100%{stroke-dashoffset:0}}.d${k}{stroke-dasharray:1;stroke-dashoffset:1;animation:d${k} ${C}s infinite cubic-bezier(.65,0,.35,1)}`;
   }
-  css += show("lights", T.enter, T.lightsOut, 0, 0.15);
-  body += `<g class="lights">${lights}</g>`;
+  css += show("lights", T.enter, T.lightsOut, 0, 0.25);
+  body +=
+    `<g class="lights"><svg x="${W / 2 - 32}" y="214" width="64" height="64" viewBox="389 357 480 480"><g fill="none" stroke="${c.ink}" stroke-width="48" stroke-linecap="round" stroke-linejoin="round">` +
+    `<path class="d0" pathLength="1" d="${S}"/><path class="d1" pathLength="1" d="${S}" transform="rotate(180 629 588)"/></g></svg></g>`;
 
   // The page: a greeting and the name stay up; the lines under it change one at a time.
   css += show("page", T.page, T.reset - 0.35, 6);
   body +=
     `<g class="page">` +
     `<text x="48" y="150" font-size="16" fill="${c.muted}">Hi, I’m</text>` +
-    `<svg x="${W - 88}" y="80" width="40" height="40" viewBox="389 357 480 480"><g fill="none" stroke="${c.ink}" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"><path id="logo" d="M766 435H580C560 435 545 440 530 452L470 507C420 553 450 636 525 636H670"/><use href="#logo" transform="rotate(180 629 588)"/></g></svg>` +
     `<text x="48" y="212" font-size="56" font-weight="500" letter-spacing="-1.6" fill="${c.ink}">${name}</text>` +
     `<text x="48" y="404" font-size="13.5" fill="${c.muted}">${place}</text>` +
     `</g>`;
@@ -114,7 +112,7 @@ function hero(c) {
 
   // Reduced motion: the typed URL, the name and the first line, still.
   css += `@media (prefers-reduced-motion:reduce){*{animation:none!important}[class^=c]{fill-opacity:1}.page,.s0{opacity:1}}`;
-  const label = `A browser window. Someone types ${url}, five red start lights count down while it loads, then it says: Hi, I’m ${name}. ${lines.map(flat).join(" ").replace(/&/g, "&amp;")} ${place}.`;
+  const label = `A browser window. Someone types ${url}, an S logo draws itself while it loads, then it says: Hi, I’m ${name}. ${lines.map(flat).join(" ").replace(/&/g, "&amp;")} ${place}.`;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><title>${name}</title>` +
     `<style>@font-face{font-family:S;font-weight:400 900;src:url(data:font/woff2;base64,${font}) format("woff2")}text{font-family:S,system-ui,sans-serif}${css}</style>` +
